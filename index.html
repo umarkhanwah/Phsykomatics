@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learn Tables - Physikomatics</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --dark: #2c3e50;
+            --light: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+
+        h1 { color: var(--dark); text-align: center; margin-bottom: 20px; font-size: 24px; }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+            flex: 1 1 auto;
+            min-width: 100px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+        .btn-test { background-color: var(--dark); }
+        .btn-show-all { background-color: var(--success); }
+        .btn-danger { background-color: var(--error); }
+
+        /* Responsive Table Styling */
+        .table-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            background: #fafafa;
+            border-radius: 8px;
+        }
+
+        .equation-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .equation-group span { font-weight: 600; font-size: 18px; width: 70px; }
+
+        input {
+            padding: 8px;
+            width: 60px;
+            font-size: 18px;
+            text-align: center;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input.correct { border-color: var(--success); background-color: #eafaf1; box-shadow: 0 0 5px var(--success); }
+        input.wrong { border-color: var(--error); background-color: #fdedec; }
+
+        .row-btns {
+            display: flex;
+            gap: 5px;
+        }
+
+        .row-btns button {
+            padding: 6px 12px;
+            font-size: 13px;
+            background: #e0e0e0;
+            color: #333;
+            min-width: auto;
+        }
+
+        /* Modal Styling */
+        #testModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+
+        .question-text { font-size: 32px; font-weight: bold; margin-bottom: 20px; color: var(--dark); }
+        .test-input { width: 120px; font-size: 24px; padding: 10px; margin-bottom: 25px; display: block; margin-left: auto; margin-right: auto; }
+        .progress { margin-bottom: 15px; font-size: 15px; color: #666; font-weight: bold; }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+        @media (min-width: 480px) {
+            .modal-actions { flex-direction: row; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Table Master 🧠</h1>
+    
+    <div class="controls">
+        <select id="tableSelect" onchange="generateTable()">
+            </select>
+        <button class="btn-show-all" onclick="toggleAllAnswers(true)">Show All</button>
+        <button onclick="toggleAllAnswers(false)">Hide All</button>
+        <button class="btn-test" onclick="openTest()">Start Test 🚀</button>
+    </div>
+
+    <div id="tableContainer">
+        </div>
+</div>
+
+<div id="testModal">
+    <div class="modal-content">
+        <div class="progress" id="testProgress">Question 1 of 30</div>
+        <div class="question-text" id="questionBox">14 x 3 = ?</div>
+        <input type="number" id="testAnswer" class="test-input" placeholder="?">
+        
+        <div class="modal-actions" id="activeTestBtns">
+            <button onclick="submitTestAnswer()" style="flex: 2;">Next Question</button>
+            <button class="btn-danger" onclick="endTestEarly()" style="flex: 1;">End Test</button>
+        </div>
+
+        <p id="scoreDisplay" style="display:none; font-size: 22px; font-weight: bold; color: var(--success); margin-bottom: 20px;"></p>
+        <button id="closeBtn" onclick="closeTest()" style="display:none; width: 100%;" class="btn-danger">Close</button>
+    </div>
+</div>
+
+<script>
+    const tableSelect = document.getElementById('tableSelect');
+    const container = document.getElementById('tableContainer');
+    
+    // Initialize Select Options
+    for(let i=2; i<=20; i++) {
+        let opt = document.createElement('option');
+        opt.value = i; opt.innerHTML = `Table of ${i}`;
+        tableSelect.appendChild(opt);
+    }
+
+    // Generate Practice Table
+    function generateTable() {
+        const num = tableSelect.value;
+        container.innerHTML = '';
+        for(let i=1; i<=10; i++) {
+            const div = document.createElement('div');
+            div.className = 'table-row';
+            div.innerHTML = `
+                <div class="equation-group">
+                    <span>${num} x ${i}</span>
+                    <span>=</span>
+                    <input type="number" data-ans="${num*i}" oninput="validate(this)">
+                </div>
+                <div class="row-btns">
+                    <button onclick="showAns(this, ${num*i})">Show</button>
+                    <button onclick="hideAns(this)">Hide</button>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+    }
+
+    function validate(input) {
+        const correct = input.getAttribute('data-ans');
+        if(input.value === "") {
+            input.className = "";
+        } else if(input.value == correct) {
+            input.className = "correct";
+        } else {
+            input.className = "wrong";
+        }
+    }
+
+    function showAns(btn, ans) {
+        const input = btn.parentElement.parentElement.querySelector('input');
+        input.value = ans;
+        validate(input);
+    }
+
+    function hideAns(btn) {
+        const input = btn.parentElement.parentElement.querySelector('input');
+        input.value = '';
+        validate(input);
+    }
+
+    function toggleAllAnswers(show) {
+        const inputs = container.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.value = show ? input.getAttribute('data-ans') : '';
+            validate(input);
+        });
+    }
+
+    // --- Test Logic ---
+    let currentQuestion = 0;
+    let score = 0;
+    let testData = [];
+
+    function openTest() {
+        document.getElementById('testModal').style.display = 'flex';
+        testData = [];
+        score = 0;
+        currentQuestion = 0;
+        
+        // 1. Generate all possible questions (Ignoring x 1)
+        let allQuestions = [];
+        for(let t = 2; t <= 20; t++) {
+            for(let m = 2; m <= 10; m++) { // Started from 2 instead of 1
+                allQuestions.push({ q: `${t} x ${m}`, a: t * m });
+            }
+        }
+
+        // 2. Shuffle the questions to ensure they don't repeat (Fisher-Yates Shuffle)
+        for (let i = allQuestions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [allQuestions[i], allQuestions[j]] = [allQuestions[j], allQuestions[i]];
+        }
+
+        // 3. Pick the first 30 unique questions
+        testData = allQuestions.slice(0, 30);
+        
+        // Reset UI
+        document.getElementById('scoreDisplay').style.display = 'none';
+        document.getElementById('closeBtn').style.display = 'none';
+        document.getElementById('testAnswer').style.display = 'block';
+        document.getElementById('activeTestBtns').style.display = 'flex';
+        
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if(currentQuestion < testData.length) {
+            document.getElementById('testProgress').innerText = `Question ${currentQuestion + 1} of ${testData.length}`;
+            document.getElementById('questionBox').innerText = `${testData[currentQuestion].q} = ?`;
+            document.getElementById('testAnswer').value = '';
+            document.getElementById('testAnswer').focus();
+        } else {
+            showFinalScore();
+        }
+    }
+
+    function submitTestAnswer() {
+        const userAns = document.getElementById('testAnswer').value;
+        // Ignore empty submissions
+        if(userAns === '') return; 
+        
+        if(userAns == testData[currentQuestion].a) {
+            score++;
+        }
+        currentQuestion++;
+        nextQuestion();
+    }
+
+    // Listen for 'Enter' key in test input
+    document.getElementById('testAnswer').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            submitTestAnswer();
+        }
+    });
+
+    function endTestEarly() {
+        // If user clicks End Test early, show score for attempted questions
+        showFinalScore();
+    }
+
+    function showFinalScore() {
+        document.getElementById('testProgress').innerText = "Test Completed!";
+        document.getElementById('questionBox').innerText = "Well Done!";
+        document.getElementById('testAnswer').style.display = 'none';
+        document.getElementById('activeTestBtns').style.display = 'none';
+        
+        const display = document.getElementById('scoreDisplay');
+        display.style.display = 'block';
+        // Show score out of total attempted OR out of 30 if completed
+        const totalAttempted = currentQuestion === 0 ? 0 : currentQuestion;
+        display.innerText = `Your Score: ${score} / ${totalAttempted || 30}`;
+        
+        document.getElementById('closeBtn').style.display = 'inline-block';
+    }
+
+    function closeTest() {
+        document.getElementById('testModal').style.display = 'none';
+    }
+
+    // Initialize
+    generateTable();
+</script>
+
+</body>
+</html>
